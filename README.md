@@ -12,4 +12,8 @@ It only records; it doesn't score or push. Statuses read *open / in progress / r
 
 ## Using it
 
-Open `index.html` in any browser (or host it with GitHub Pages). Data is saved in that browser's local storage; use **Back up / restore** to move it between devices. When hosted as a Claude artifact, it saves to the artifact's shared database instead, so everyone the page is shared with sees the same trackers.
+**To sync between phones, run it from a Google Sheet. See [SETUP.md](SETUP.md).** The Sheet holds the data, and both phones use the same link.
+
+Other ways to run it:
+- Open `index.html` directly in a browser. Data stays in that browser only; use **Back up / restore** to move it.
+- Host it as a Claude artifact. It saves to the artifact's shared database, so everyone it's shared with sees the same trackers.

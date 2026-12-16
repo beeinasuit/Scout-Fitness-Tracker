@@ -124,8 +124,8 @@ const fmt=(k,v)=>v==null||v===''?'—':k==='mi'?fmtMile(v):k==='sr'?(+v)+' in':S
 const has=v=>v!=null&&v!=='';
 
 let scouts={};      // id -> scout
-let db=null;        // claude db namespace, if this page is hosted with one
-let mode='local';
+let remote=null;    // shared store: {put,del} returning promises
+let mode='local';   // 'sheet' (Google Apps Script), 'db' (Claude artifact) or 'local'
 const timers={},dirty={};
 
 function blank(name){return{name,color:COLORS[Object.keys(scouts).length%COLORS.length],a:{date:today()},plan:{},log:{},c:{},created:Date.now()}}
@@ -136,14 +136,41 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(scouts))}catch(e
 function save(id){
   saveLocal();
   clearTimeout(timers[id]);
-  dirty[id]=1;
-  timers[id]=setTimeout(()=>{
-    if(!db){delete dirty[id];return}
-    const s=scouts[id];
-    (s?db.doc('scouts/'+id).set(JSON.parse(JSON.stringify(s))):db.doc('scouts/'+id).delete())
-      .then(()=>{if(!timers[id]||timers[id]===t)delete dirty[id]})
-      .catch(err=>note('Could not save: '+(err&&err.message||err)));
-  },500);const t=timers[id];
+  dirty[id]=1;saveDirty();
+  timers[id]=setTimeout(()=>push(id),600);
+}
+// send one scout to the shared store; on failure it stays dirty and is retried
+function push(id){
+  if(!remote){if(mode==='local'){delete dirty[id];saveDirty()}return}
+  const s=scouts[id],stamp=timers[id];
+  syncState('Saving…');
+  (s?remote.put(id,JSON.parse(JSON.stringify(s))):remote.del(id))
+    .then(()=>{if(timers[id]===stamp){delete dirty[id];saveDirty()}syncState('ok')})
+    .catch(err=>{syncState('offline');console.warn(err)});
+}
+function saveDirty(){try{localStorage.setItem(LS+'-dirty',JSON.stringify(Object.keys(dirty)))}catch(e){}}
+function loadDirty(){try{for(const id of JSON.parse(localStorage.getItem(LS+'-dirty'))||[])dirty[id]=1}catch(e){}}
+// take the shared store's copy, keeping anything edited here that hasn't been sent yet
+function merge(next){
+  const out={};
+  for(const id in next){
+    if(dirty[id]){if(scouts[id])out[id]=scouts[id];continue}
+    const v=next[id];
+    if(scouts[id]){const o=scouts[id];for(const k in o)delete o[k];Object.assign(o,v);out[id]=o}else out[id]=v;
+  }
+  for(const id in dirty)if(scouts[id]&&!out[id])out[id]=scouts[id];
+  scouts=out;saveLocal();render();
+}
+let lastSync=null;
+function syncState(st){
+  if(st==='ok'){lastSync=new Date();if(!Object.keys(dirty).length)note('')}
+  if(st==='offline')note('Can\u2019t reach the Google Sheet right now — changes are kept on this phone and will be sent when it\u2019s back.');
+  const el=$('#sync');if(el)el.textContent=syncText(st);
+}
+function syncText(st){
+  if(mode!=='sheet')return'';
+  if(st==='Saving…')return'Saving…';
+  return lastSync?'Synced '+lastSync.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'Connecting…';
 }
 function note(t){$('#banner').innerHTML=t?'<div class="banner">'+esc(t)+'</div>':''}
 
@@ -202,7 +229,7 @@ function renderHome(){
     <button id="copyAll">Copy all as a spreadsheet table</button>
     <button id="backup" class="ghost">Back up / restore</button>
   </div></section>
-  <footer><div class="wrap">${mode==='db'?'Saved to this page, so everyone it is shared with sees the same trackers.':'Saved in this browser on this device. Use “Back up / restore” to move it.'}</div></footer>`;
+  <footer><div class="wrap">${mode==='sheet'?'Saved to your Google Sheet, so every phone using this link sees the same trackers. <span id="sync">'+esc(syncText())+'</span>':mode==='db'?'Saved to this page, so everyone it is shared with sees the same trackers.':'Saved in this browser on this device. Use “Back up / restore” to move it.'}</div></footer>`;
   $('#addForm').onsubmit=e=>{e.preventDefault();const n=$('#newName').value.trim();if(!n)return;
     const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
     scouts[id]=blank(n);save(id);location.hash='scout-'+id};
@@ -435,23 +462,36 @@ function backupDialog(){
 
 /* ---------- boot ---------- */
 window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render()});
+function gs(fn,...args){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...args))}
+function pullSheet(){
+  return gs('getAll').then(all=>{const next={};for(const id in all)try{next[id]=JSON.parse(all[id])}catch(e){}
+    merge(next);syncState('ok');for(const id in dirty)push(id);
+  }).catch(()=>syncState('offline'));
+}
 async function boot(){
+  loadDirty();
+  if(window.google&&google.script&&google.script.run){
+    mode='sheet';
+    remote={put:(id,v)=>gs('saveScout',id,JSON.stringify(v)),del:id=>gs('deleteScout',id)};
+    loadLocal();render();
+    await pullSheet();
+    setInterval(()=>{if(!document.hidden)pullSheet()},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullSheet()});
+    return;
+  }
   if(!(window.claude&&window.claude.use)){loadLocal();render();return}
   $('#app').querySelector('p').textContent='Loading saved trackers…';
   let done=false;
-  const fallback=setTimeout(()=>{if(done)return;done=true;loadLocal();note('Couldn’t reach saved data — changes are kept on this device only for now.');render()},10000);
+  const fallback=setTimeout(()=>{if(done)return;done=true;loadLocal();note('Couldn\u2019t reach saved data — changes are kept on this device only for now.');render()},10000);
   try{
     const d=await window.claude.use('db');
     if(!d)throw new Error('none');
     d.collection('scouts').onSnapshot(snap=>{
       if(!done){done=true;clearTimeout(fallback)}
-      db=d;mode='db';note('');
-      const next={};
-      for(const doc of snap.docs){const id=doc.id,v=JSON.parse(JSON.stringify(doc.data()));
-        if(dirty[id]){if(scouts[id])next[id]=scouts[id];continue}
-        if(scouts[id]){const o=scouts[id];for(const k in o)delete o[k];Object.assign(o,v);next[id]=o}else next[id]=v}
-      for(const id in dirty)if(scouts[id]&&!next[id])next[id]=scouts[id];
-      scouts=next;saveLocal();render();
+      mode='db';note('');
+      remote={put:(id,v)=>d.doc('scouts/'+id).set(v),del:id=>d.doc('scouts/'+id).delete()};
+      const next={};for(const doc of snap.docs)next[doc.id]=JSON.parse(JSON.stringify(doc.data()));
+      merge(next);
     },err=>{if(!done){done=true;clearTimeout(fallback);loadLocal();note('Saved data is unavailable — changes are kept on this device only.');render()}});
   }catch(e){if(!done){done=true;clearTimeout(fallback);loadLocal();render()}}
 }
