@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenderfoot fitness log</title>
+<meta name="claude:search" content="A tracker for the Scouts BSA Tenderfoot fitness requirements 6a, 6b and 6c, with one card per scout. Record first-test push-ups, sit-ups, sit-and-reach and 1-mile time, write an improvement plan, tick off a 30-day activity calendar, then record a retest and see each change side by side. Built-in 60-second tap counter and mile stopwatch. Khaki and olive scout-patch styling, like a troop logbook or spreadsheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e6dcc0,#1b2016);--card:light-dark(#f7f1e1,#252c1e);--ink:light-dark(#22261b,#ece3c8);--mute:light-dark(#5f604c,#a9a58c);
+--olive:light-dark(#3d4a2b,#11150d);--onolive:#f1e8cc;--line:light-dark(#c9b98f,#3c4630);--red:light-dark(#c8102e,#ff5a6e);
+--pu:light-dark(#c8102e,#ff5a6e);--su:light-dark(#c27a00,#f2a93b);--sr:light-dark(#22806b,#4fc7a8);--mi:light-dark(#2f55a8,#7ea2ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.slab{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}h2{font-size:clamp(22px,3.4vw,28px)}
+.band{padding:clamp(20px,4vw,40px) max(5vw,16px)}
+.wrap{max-width:1100px;margin:0 auto}
+header.band{background:var(--olive);color:var(--onolive)}
+header p{margin:.4em 0 0;opacity:.85}
+button,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:8px 16px;font-weight:800}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button.ghost{background:transparent;border-color:currentColor}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--su);outline-offset:2px}
+input,textarea{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:84px;resize:vertical}
+label{font-weight:800;font-size:14px}
+a{color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grow{flex:1}
+.datef{display:flex;gap:8px;align-items:center;margin-left:auto}.datef input{width:auto;min-width:170px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+/* scout cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.card{background:var(--card);border-radius:18px;padding:18px;border:2px dashed var(--line);box-shadow:0 0 0 6px var(--card)}
+a.card{text-decoration:none;display:flex;gap:14px;align-items:center;transition:transform .15s}
+a.card:hover{transform:translateY(-2px)}
+.patch{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:"Alfa Slab One",serif;font-size:22px;outline:3px dashed rgba(255,255,255,.7);outline-offset:-7px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.patch.big{width:84px;height:84px;font-size:30px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:13px;font-weight:800;padding:2px 9px;border-radius:99px;border:2px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--sr);border-color:var(--sr);color:#fff}
+.chip.mid{background:var(--su);border-color:var(--su);color:#fff}
+/* sections */
+section.band{border-bottom:2px dashed var(--line)}
+.req{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:14px}
+.req .tag{font-family:"Alfa Slab One",serif;background:var(--olive);color:var(--onolive);padding:4px 12px;border-radius:8px;font-size:18px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.act{background:var(--card);border-radius:16px;padding:14px;border-top:8px solid var(--c)}
+.act h3{margin:0 0 2px;font-size:17px}
+.act .how{font-size:13px;color:var(--mute);margin-bottom:8px}
+.big{font-size:30px;font-weight:800;text-align:center;padding:6px}
+.mile{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center}
+.mile span{font-size:28px;font-weight:800}
+.act button.tim{width:100%;margin-top:8px;border-color:var(--c);color:var(--c);background:transparent}
+.cmp{margin-top:10px;font-size:14px}
+.bar{height:12px;border-radius:6px;background:var(--c);margin:3px 0 6px}
+.bar.a{opacity:.4}
+.delta{font-weight:800}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px;margin-top:12px}
+.day{min-height:76px;padding:6px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font-weight:600}
+.day b{font-size:15px}.day small{font-size:13px;color:var(--mute)}
+.day.today{border-color:var(--red)}
+.day.future{opacity:.55}
+.dots{display:flex;gap:3px;margin-top:auto}
+.dots i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.dots i.n{background:var(--ink);opacity:.5}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:5px}
+.tally{font-family:"Alfa Slab One",serif;font-size:40px;line-height:1}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-bottom:18px}
+.plans label{color:var(--c)}
+/* dialog */
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:rgba(10,14,6,.6)}
+.dlg{padding:20px;display:grid;gap:14px}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tg{border-color:var(--c);text-align:left}
+.tg[aria-pressed=true]{background:var(--c);color:#fff}
+.clock{font-family:"Alfa Slab One",serif;font-size:56px;text-align:center;line-height:1}
+.tap{min-height:150px;font-size:56px;font-family:"Alfa Slab One",serif;border-radius:24px;background:var(--c);border-color:var(--c);color:#fff}
+.ring{display:block;margin:0 auto;width:150px;height:150px}
+.banner{background:var(--su);color:#fff;padding:8px max(5vw,16px);font-weight:800}
+.empty{text-align:center;padding:30px 10px}
+footer{padding:24px max(5vw,16px);font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<main id="app"><header class="band"><div class="wrap"><h1>Tenderfoot fitness log</h1><p>Loading…</p></div></header></main>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script>
+{
+const ACTS=[
+ {k:'pu',name:'Push-ups',how:'Number done correctly in 60 seconds',ex:'e.g. 3 sets of 10, Mon/Wed/Fri',better:1},
+ {k:'su',name:'Sit-ups or curl-ups',how:'Number done correctly in 60 seconds',ex:'e.g. 3 sets of 15, Tue/Thu/Sat',better:1},
+ {k:'sr',name:'Back-saver sit-and-reach',how:'Distance stretched',ex:'e.g. stretch 5 minutes after every workout',better:1},
+ {k:'mi',name:'1-mile walk/run',how:'Time (minutes : seconds)',ex:'e.g. jog 1 mile twice a week, time it once a week',better:-1}];
+const COLORS=['#c8102e','#2f55a8','#22806b','#c27a00','#6b3fa0','#3d4a2b','#d0457a','#0e7c95'];
+const LS='tenderfoot-fitness-v1';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const today=()=>ymd(new Date());
+const nice=s=>s?parse(s).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+const initials=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?';
+const fmtMile=v=>v==null||v===''?'—':Math.floor(v/60)+':'+pad(Math.round(v%60));
+const fmt=(k,v)=>v==null||v===''?'—':k==='mi'?fmtMile(v):k==='sr'?(+v)+' in':String(v);
+const has=v=>v!=null&&v!=='';
+
+let scouts={};      // id -> scout
+let db=null;        // claude db namespace, if this page is hosted with one
+let mode='local';
+const timers={},dirty={};
+
+function blank(name){return{name,color:COLORS[Object.keys(scouts).length%COLORS.length],a:{date:today()},plan:{},log:{},c:{},created:Date.now()}}
+
+/* ---------- storage ---------- */
+function loadLocal(){try{scouts=JSON.parse(localStorage.getItem(LS))||{}}catch(e){scouts={}}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(scouts))}catch(e){}}
+function save(id){
+  saveLocal();
+  clearTimeout(timers[id]);
+  dirty[id]=1;
+  timers[id]=setTimeout(()=>{
+    if(!db){delete dirty[id];return}
+    const s=scouts[id];
+    (s?db.doc('scouts/'+id).set(JSON.parse(JSON.stringify(s))):db.doc('scouts/'+id).delete())
+      .then(()=>{if(!timers[id]||timers[id]===t)delete dirty[id]})
+      .catch(err=>note('Could not save: '+(err&&err.message||err)));
+  },500);const t=timers[id];
+}
+function note(t){$('#banner').innerHTML=t?'<div class="banner">'+esc(t)+'</div>':''}
+
+/* ---------- status ---------- */
+function status(s){
+  const a=ACTS.every(x=>has(s.a[x.k]));
+  const plans=ACTS.every(x=>(s.plan[x.k]||'').trim());
+  const days=Object.keys(s.log).filter(d=>Object.values(s.log[d]).some(Boolean)).sort();
+  const span=days.length?diffDays(days[0],days[days.length-1])+1:0;
+  const b=plans&&span>=30;
+  const imp=ACTS.map(x=>has(s.a[x.k])&&has(s.c[x.k])?Math.sign((s.c[x.k]-s.a[x.k])*x.better):null);
+  const c=imp.every(v=>v===1);
+  return{a,b,c,plans,days:days.length,span,imp,started:days[0]};
+}
+function chip(label,ok,partial){return'<span class="chip '+(ok?'ok':partial?'mid':'')+'">'+label+' '+(ok?'ready':partial?'in progress':'open')+'</span>'}
+function chips(s){
+  const st=status(s);
+  return chip('6a',st.a,ACTS.some(x=>has(s.a[x.k])))+chip('6b',st.b,st.days||st.plans)+chip('6c',st.c,ACTS.some(x=>has(s.c[x.k])));
+}
+
+/* ---------- views ---------- */
+function render(){
+  const ae=document.activeElement;
+  if(ae&&ae.matches('input,textarea')&&$('#app').contains(ae)){pending=true;return}
+  pending=false;
+  const m=location.hash.match(/^#scout-([a-z0-9]+)$/);
+  if(m&&scouts[m[1]])renderScout(m[1]);else renderHome();
+}
+let pending=false;
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
+
+function renderHome(){
+  const ids=Object.keys(scouts).sort((a,b)=>scouts[a].name.localeCompare(scouts[b].name));
+  $('#app').innerHTML=`
+  <header class="band"><div class="wrap">
+    <h1>Tenderfoot fitness log</h1>
+    <p>Requirements 6a, 6b and 6c — one tracker per scout.</p>
+  </div></header>
+  <section class="band"><div class="wrap">
+    <div class="grid">
+      ${ids.map(id=>{const s=scouts[id],st=status(s);return`
+      <a class="card" href="#scout-${id}">
+        <div class="patch" style="background:${esc(s.color)}">${esc(initials(s.name))}</div>
+        <div class="grow"><div class="slab" style="font-size:20px">${esc(s.name)}</div>
+          <div class="small muted">${st.days?st.days+' day'+(st.days>1?'s':'')+' logged':'First test '+esc(nice(s.a.date))}</div>
+          <div class="chips">${chips(s)}</div></div>
+      </a>`}).join('')}
+      <form class="card" id="addForm">
+        <label for="newName">Add a scout</label>
+        <div class="row" style="margin-top:8px"><input id="newName" class="grow" placeholder="Scout's name" autocomplete="off" required><button class="pri">Add</button></div>
+      </form>
+    </div>
+    ${ids.length?'':'<p class="empty muted">No scouts yet. Add one above to start their tracker.</p>'}
+  </div></section>
+  <section class="band"><div class="wrap row">
+    <button id="copyAll">Copy all as a spreadsheet table</button>
+    <button id="backup" class="ghost">Back up / restore</button>
+  </div></section>
+  <footer><div class="wrap">${mode==='db'?'Saved to this page, so everyone it is shared with sees the same trackers.':'Saved in this browser on this device. Use “Back up / restore” to move it.'}</div></footer>`;
+  $('#addForm').onsubmit=e=>{e.preventDefault();const n=$('#newName').value.trim();if(!n)return;
+    const id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    scouts[id]=blank(n);save(id);location.hash='scout-'+id};
+  $('#copyAll').onclick=()=>copy(tableText(),'#copyAll');
+  $('#backup').onclick=backupDialog;
+}
+
+function actInput(s,phase,x){
+  const v=s[phase][x.k];
+  if(x.k==='mi'){const m=has(v)?Math.floor(v/60):'',sec=has(v)?Math.round(v%60):'';
+    return`<div class="mile"><input class="big" id="${phase}-mi-m" inputmode="numeric" aria-label="minutes" placeholder="min" value="${m}"><span>:</span><input class="big" id="${phase}-mi-s" inputmode="numeric" aria-label="seconds" placeholder="sec" value="${sec===''?'':pad(sec)}"></div>`}
+  return`<input class="big" id="${phase}-${x.k}" inputmode="${x.k==='sr'?'decimal':'numeric'}" aria-label="${esc(x.name)}" placeholder="${x.k==='sr'?'inches':'—'}" value="${has(v)?esc(v):''}">`;
+}
+
+function renderScout(id){
+  const s=scouts[id],st=status(s);
+  const due=s.a.date?addDays(s.a.date,30):'';
+  $('#app').innerHTML=`
+  <header class="band"><div class="wrap">
+    <a href="#" class="small" style="color:var(--onolive)">← All scouts</a>
+    <div class="row" style="margin-top:12px;gap:16px">
+      <div class="patch big" style="background:${esc(s.color)}">${esc(initials(s.name))}</div>
+      <div class="grow" style="flex-basis:200px"><h1>${esc(s.name)}</h1><div class="chips" id="chips">${chips(s)}</div></div>
+      <div class="row"><button class="ghost" id="copyOne" style="color:var(--onolive)">Copy summary</button><button class="ghost" id="edit" style="color:var(--onolive)">Edit</button></div>
+    </div>
+  </div></header>
+
+  <section class="band"><div class="wrap">
+    <div class="req"><span class="tag">6a</span><h2>First test</h2>
+      <div class="datef"><label for="a-date">Date</label><input type="date" id="a-date" value="${esc(s.a.date||'')}" ></div></div>
+    <div class="acts">${ACTS.map(x=>`
+      <div class="act" style="--c:var(--${x.k})"><h3>${x.name}</h3><div class="how">${x.how}</div>
+        ${actInput(s,'a',x)}
+        <button class="tim" data-t="a-${x.k}">${x.k==='mi'?'Stopwatch':'60-second counter'}</button></div>`).join('')}</div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="req"><span class="tag">6b</span><h2>Plan and 30-day log</h2></div>
+    <div class="plans">${ACTS.map(x=>`
+      <div style="--c:var(--${x.k})"><label for="plan-${x.k}">${x.name} plan</label>
+      <textarea id="plan-${x.k}" placeholder="${esc(x.ex)}">${esc(s.plan[x.k]||'')}</textarea></div>`).join('')}</div>
+    <div class="row" style="align-items:flex-end">
+      <div class="grow" id="tally" style="flex-basis:100%"><div class="tally">${st.days}</div><div class="small muted">days with activity logged${st.started?' · '+st.span+'-day span since '+esc(nice(st.started)):''}</div></div>
+      <div class="legend">${ACTS.map(x=>`<span style="--c:var(--${x.k})">${x.name.split(' ')[0]}</span>`).join('')}</div>
+    </div>
+    <div class="cal" id="cal">${calendar(s)}</div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <div class="req"><span class="tag">6c</span><h2>Retest after 30 days</h2>
+      <div class="datef"><label for="c-date">Date</label><input type="date" id="c-date" value="${esc(s.c.date||'')}" ></div></div>
+    <p class="muted small" style="margin-top:-6px" id="due">${due?`30 days after the first test is ${esc(parse(due).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}.`:''}</p>
+    <div class="acts">${ACTS.map((x,i)=>{
+      const a=s.a[x.k],c=s.c[x.k];
+      return`<div class="act" style="--c:var(--${x.k})"><h3>${x.name}</h3><div class="how">${x.how}${x.better<0?' — lower is better':''}</div>
+        ${actInput(s,'c',x)}
+        <button class="tim" data-t="c-${x.k}">${x.k==='mi'?'Stopwatch':'60-second counter'}</button><div id="cmp-${x.k}">${cmpHtml(s,x,i)}</div></div>`}).join('')}</div>
+  </div></section>
+  <footer><div class="wrap">Record here, then have a leader sign off each requirement in your troop's system.</div></footer>`;
+  bindScout(id);
+}
+function cmpHtml(s,x,i){
+      const st=status(s),a=s.a[x.k],c=s.c[x.k];
+      let cmp='';
+      if(has(a)&&has(c)){
+        const mx=Math.max(+a,+c)||1,d=(c-a),imp=st.imp[i];
+        const dt=x.k==='mi'?(d<0?'−':'+')+fmtMile(Math.abs(d)):(d>0?'+':d<0?'−':'')+Math.abs(Math.round(d*10)/10);
+        cmp=`<div class="cmp">First ${esc(fmt(x.k,a))}<div class="bar a" style="width:${a/mx*100}%"></div>
+          Retest ${esc(fmt(x.k,c))}<div class="bar" style="width:${c/mx*100}%"></div>
+          <span class="delta">${esc(dt)}</span> · ${imp===1?'improved':imp===0?'same as first test':'not improved yet'}</div>`;
+      }else if(has(a))cmp=`<div class="cmp muted">First test: ${esc(fmt(x.k,a))}</div>`;
+      return cmp;
+}
+function refresh(id){
+  const s=scouts[id];if(!s||!$('#chips'))return;
+  $('#chips').innerHTML=chips(s);
+  ACTS.forEach((x,i)=>$('#cmp-'+x.k).innerHTML=cmpHtml(s,x,i));
+  const st=status(s);
+  $('#tally').innerHTML=`<div class="tally">${st.days}</div><div class="small muted">days with activity logged${st.started?' · '+st.span+'-day span since '+esc(nice(st.started)):''}</div>`;
+  $('#cal').innerHTML=calendar(s);bindCal(id);
+  const due=s.a.date?addDays(s.a.date,30):'';
+  $('#due').textContent=due?'30 days after the first test is '+parse(due).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'.':'';
+}
+function bindCal(id){for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>dayDialog(id,b.dataset.d)}
+function bindScout(id){
+  const s=scouts[id];
+  $('#a-date').onchange=e=>{s.a.date=e.target.value;save(id);refresh(id)};
+  $('#c-date').onchange=e=>{s.c.date=e.target.value;save(id)};
+  for(const ph of['a','c'])for(const x of ACTS){
+    if(x.k==='mi'){
+      const upd=()=>{const m=$('#'+ph+'-mi-m').value,sec=$('#'+ph+'-mi-s').value;
+        s[ph].mi=(m===''&&sec==='')?null:(+m||0)*60+(+sec||0);save(id);refresh(id)};
+      $('#'+ph+'-mi-m').oninput=upd;$('#'+ph+'-mi-s').oninput=upd;
+    }else $('#'+ph+'-'+x.k).oninput=e=>{const v=e.target.value.trim().replace(',','.');s[ph][x.k]=v===''||isNaN(+v)?null:+v;save(id);refresh(id)};
+  }
+  for(const x of ACTS)$('#plan-'+x.k).oninput=e=>{s.plan[x.k]=e.target.value;save(id);$('#chips').innerHTML=chips(s)};
+  for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>{const[ph,k]=b.dataset.t.split('-');timerDialog(id,ph,k)};
+  bindCal(id);
+  $('#edit').onclick=()=>editDialog(id);
+  $('#copyOne').onclick=()=>copy(summary(s),'#copyOne');
+}
+
+function calendar(s){
+  const t=today();
+  const logged=Object.keys(s.log).sort();
+  let start=s.a.date||logged[0]||t;
+  if(logged[0]&&logged[0]<start)start=logged[0];
+  let end=addDays(start,29);
+  const last=[logged[logged.length-1],t].filter(Boolean).sort().pop();
+  if(last>end)end=last;
+  const n=Math.min(diffDays(start,end)+1,120);
+  let h='';
+  for(let i=0;i<n;i++){
+    const d=addDays(start,i),e=s.log[d]||{};
+    h+=`<button class="day${d===t?' today':''}${d>t?' future':''}" data-d="${d}" aria-label="Day ${i+1}, ${esc(nice(d))}">
+      <b>Day ${i+1}</b><small>${esc(nice(d))}</small>
+      <span class="dots">${ACTS.map(x=>e[x.k]?`<i style="--c:var(--${x.k})"></i>`:'').join('')}${e.note?'<i class="n"></i>':''}</span></button>`;
+  }
+  return h;
+}
+
+/* ---------- dialogs ---------- */
+const dlg=$('#dlg'),body=$('#dlgBody');
+function open(html){body.innerHTML=html;if(!dlg.open)dlg.showModal?dlg.showModal():dlg.setAttribute('open','')}
+function close(){stopTimer();dlg.open&&dlg.close?dlg.close():dlg.removeAttribute('open');render()}
+dlg.addEventListener('close',()=>{stopTimer();render()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
+
+function dayDialog(id,d){
+  const s=scouts[id],e={...(s.log[d]||{})};
+  open(`<h2>${esc(parse(d).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</h2>
+    <div class="small muted">What did ${esc(s.name)} practice?</div>
+    <div class="toggles">${ACTS.map(x=>`<button class="tg" style="--c:var(--${x.k})" data-k="${x.k}" aria-pressed="${!!e[x.k]}">${x.name.split(' ')[0]}</button>`).join('')}</div>
+    <div><label for="dnote">Note (optional)</label><textarea id="dnote" placeholder="e.g. 2 sets of 12, jogged around the block">${esc(e.note||'')}</textarea></div>
+    <div class="row"><button class="pri grow" id="dsave">Save day</button><button id="dclear">Clear</button><button class="ghost" id="dx">Cancel</button></div>`);
+  for(const b of body.querySelectorAll('.tg'))b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);e[b.dataset.k]=on};
+  $('#dsave').onclick=()=>{e.note=$('#dnote').value.trim();if(!e.note)delete e.note;
+    for(const k in e)if(!e[k])delete e[k];
+    if(Object.keys(e).length)s.log[d]=e;else delete s.log[d];save(id);close()};
+  $('#dclear').onclick=()=>{delete s.log[d];save(id);close()};
+  $('#dx').onclick=close;
+}
+
+function editDialog(id){
+  const s=scouts[id];let col=s.color;
+  open(`<h2>Edit scout</h2>
+    <div><label for="ename">Name</label><input id="ename" value="${esc(s.name)}"></div>
+    <div><label>Patch colour</label><div class="row" style="margin-top:6px">${COLORS.map(c=>`<button class="patch" data-c="${c}" style="width:44px;height:44px;font-size:14px;padding:0;background:${c};border:${c===col?'3px solid var(--ink)':'0'}" aria-label="Colour ${c}">${c===col?'✓':''}</button>`).join('')}</div></div>
+    <div class="row"><button class="pri grow" id="esave">Save</button><button class="ghost" id="ex">Cancel</button></div>
+    <hr style="border:0;border-top:2px dashed var(--line);width:100%">
+    <button id="edel" style="color:var(--red);border-color:var(--red)">Delete ${esc(s.name)}'s tracker…</button>`);
+  for(const b of body.querySelectorAll('[data-c]'))b.onclick=()=>{col=b.dataset.c;for(const o of body.querySelectorAll('[data-c]')){o.style.border=o.dataset.c===col?'3px solid var(--ink)':'0';o.textContent=o.dataset.c===col?'✓':''}};
+  $('#esave').onclick=()=>{const n=$('#ename').value.trim();if(n)s.name=n;s.color=col;save(id);close()};
+  $('#ex').onclick=close;
+  $('#edel').onclick=()=>{const b=$('#edel');if(b.dataset.sure){delete scouts[id];save(id);location.hash='';close()}else{b.dataset.sure=1;b.textContent='Tap again to delete for good'}};
+}
+
+/* timer / counter */
+let tick=null,actx=null;
+function beep(f=880,ms=180){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.2,actx.currentTime);o.start();o.stop(actx.currentTime+ms/1000)}catch(e){}}
+function stopTimer(){clearInterval(tick);tick=null}
+function timerDialog(id,ph,k){
+  const s=scouts[id],x=ACTS.find(a=>a.k===k);
+  const where=ph==='a'?'first test (6a)':'retest (6c)';
+  if(k==='mi'){
+    let t0=0,acc=0,run=false;
+    open(`<h2>${x.name}</h2><div class="small muted">${esc(s.name)} · ${where}</div>
+      <div class="clock" id="clk">0:00.0</div>
+      <div class="row"><button class="pri grow" id="go">Start</button><button id="rs">Reset</button></div>
+      <div class="row"><button class="grow" id="use" style="border-color:var(--mi)">Use this time</button><button class="ghost" id="tx">Close</button></div>`);
+    const el=()=>acc+(run?performance.now()-t0:0);
+    const show=()=>{const ms=el(),sec=ms/1000;$('#clk').textContent=Math.floor(sec/60)+':'+pad(Math.floor(sec%60))+'.'+Math.floor(ms/100%10)};
+    $('#go').onclick=()=>{if(run){acc=el();run=false;stopTimer();$('#go').textContent='Resume';beep(440)}else{t0=performance.now();run=true;tick=setInterval(show,100);$('#go').textContent='Stop';beep()}};
+    $('#rs').onclick=()=>{run=false;acc=0;stopTimer();show();$('#go').textContent='Start'};
+    $('#use').onclick=()=>{const v=Math.round(el()/1000);if(v){s[ph].mi=v;save(id)}close()};
+    $('#tx').onclick=close;
+    return;
+  }
+  let left=60,count=0,run=false,end=0;
+  const C=2*Math.PI*64;
+  open(`<h2>${x.name}</h2><div class="small muted">${esc(s.name)} · ${where} · tap the big button for each good rep</div>
+    <svg class="ring" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--line)" stroke-width="12"/>
+      <circle id="arc" cx="75" cy="75" r="64" fill="none" stroke="var(--${k})" stroke-width="12" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="${C}" stroke-dashoffset="0"/>
+      <text id="sec" x="75" y="88" text-anchor="middle" font-family="Alfa Slab One, serif" font-size="40" fill="currentColor">60</text></svg>
+    <button class="tap" id="tap" style="--c:var(--${k})">0</button>
+    <div class="row"><button class="pri grow" id="go">Start 60 seconds</button><button id="minus" aria-label="Take one away">−1</button><button id="rs">Reset</button></div>
+    <div class="row"><button class="grow" id="use" style="border-color:var(--${k})">Use this number</button><button class="ghost" id="tx">Close</button></div>`);
+  const show=()=>{$('#tap').textContent=count;$('#sec').textContent=Math.ceil(left);$('#arc').setAttribute('stroke-dashoffset',C*(1-left/60))};
+  const step=()=>{left=Math.max(0,(end-performance.now())/1000);show();
+    if(left<=3.05&&left>0&&Math.ceil(left)!==step.l){step.l=Math.ceil(left);beep(660,90)}
+    if(left<=0){run=false;stopTimer();beep(990,500);$('#go').textContent='Time!'}};
+  $('#go').onclick=()=>{if(run||left<=0)return;run=true;end=performance.now()+left*1000;beep();tick=setInterval(step,100);$('#go').textContent='Counting…'};
+  $('#tap').onclick=()=>{count++;show()};
+  $('#minus').onclick=()=>{count=Math.max(0,count-1);show()};
+  $('#rs').onclick=()=>{stopTimer();run=false;left=60;count=0;$('#go').textContent='Start 60 seconds';show()};
+  $('#use').onclick=()=>{s[ph][k]=count;save(id);close()};
+  $('#tx').onclick=close;
+}
+
+/* export */
+function summary(s){
+  const L=[s.name+' — Tenderfoot 6a–6c'];
+  L.push('6a First test'+(s.a.date?' ('+s.a.date+')':'')+': '+ACTS.map(x=>x.name+' '+fmt(x.k,s.a[x.k])).join('; '));
+  const st=status(s);
+  L.push('6b Plan: '+ACTS.map(x=>x.name+': '+((s.plan[x.k]||'').trim()||'—')).join(' | '));
+  L.push('6b Log: '+st.days+' days logged'+(st.started?' over '+st.span+' days from '+st.started:''));
+  L.push('6c Retest'+(s.c.date?' ('+s.c.date+')':'')+': '+ACTS.map(x=>x.name+' '+fmt(x.k,s.c[x.k])).join('; '));
+  return L.join('\n');
+}
+function tableText(){
+  const head=['Scout','6a date',...ACTS.map(x=>'6a '+x.name),'Days logged','6c date',...ACTS.map(x=>'6c '+x.name)];
+  const rows=Object.values(scouts).sort((a,b)=>a.name.localeCompare(b.name)).map(s=>[s.name,s.a.date||'',...ACTS.map(x=>has(s.a[x.k])?fmt(x.k,s.a[x.k]):''),status(s).days,s.c.date||'',...ACTS.map(x=>has(s.c[x.k])?fmt(x.k,s.c[x.k]):'')]);
+  return[head,...rows].map(r=>r.join('\t')).join('\n');
+}
+async function copy(text,btn){
+  const b=$(btn),old=b.textContent;
+  try{await navigator.clipboard.writeText(text);b.textContent='Copied!'}
+  catch(e){open(`<h2>Copy this</h2><textarea style="min-height:220px" readonly>${esc(text)}</textarea><button id="cx">Close</button>`);$('#cx').onclick=close;return}
+  setTimeout(()=>b.textContent=old,1500);
+}
+function backupDialog(){
+  open(`<h2>Back up / restore</h2>
+    <div class="small muted">Copy this text somewhere safe. To restore, paste a backup in and press Restore — it adds or replaces scouts with the same entries.</div>
+    <textarea id="bk" style="min-height:200px">${esc(JSON.stringify(scouts))}</textarea>
+    <div class="row"><button id="bcopy">Copy</button><button class="pri" id="brest">Restore</button><button class="ghost" id="bx">Close</button></div>`);
+  $('#bcopy').onclick=()=>copy($('#bk').value,'#bcopy');
+  $('#brest').onclick=()=>{try{const d=JSON.parse($('#bk').value);for(const id in d)if(/^[a-z0-9]+$/.test(id)&&d[id]&&d[id].name){scouts[id]={a:{},plan:{},log:{},c:{},...d[id]};save(id)}close()}catch(e){$('#brest').textContent='That text is not a valid backup'}};
+  $('#bx').onclick=close;
+}
+
+/* ---------- boot ---------- */
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);render()});
+async function boot(){
+  if(!(window.claude&&window.claude.use)){loadLocal();render();return}
+  $('#app').querySelector('p').textContent='Loading saved trackers…';
+  let done=false;
+  const fallback=setTimeout(()=>{if(done)return;done=true;loadLocal();note('Couldn’t reach saved data — changes are kept on this device only for now.');render()},10000);
+  try{
+    const d=await window.claude.use('db');
+    if(!d)throw new Error('none');
+    d.collection('scouts').onSnapshot(snap=>{
+      if(!done){done=true;clearTimeout(fallback)}
+      db=d;mode='db';note('');
+      const next={};
+      for(const doc of snap.docs){const id=doc.id,v=JSON.parse(JSON.stringify(doc.data()));
+        if(dirty[id]){if(scouts[id])next[id]=scouts[id];continue}
+        if(scouts[id]){const o=scouts[id];for(const k in o)delete o[k];Object.assign(o,v);next[id]=o}else next[id]=v}
+      for(const id in dirty)if(scouts[id]&&!next[id])next[id]=scouts[id];
+      scouts=next;saveLocal();render();
+    },err=>{if(!done){done=true;clearTimeout(fallback);loadLocal();note('Saved data is unavailable — changes are kept on this device only.');render()}});
+  }catch(e){if(!done){done=true;clearTimeout(fallback);loadLocal();render()}}
+}
+boot();
+}
+</script>
+</body>
+</html>
